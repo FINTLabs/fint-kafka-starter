@@ -26,10 +26,13 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.core.DefaultKafkaProducerFactory
+import org.springframework.kafka.support.LoggingProducerListener
+import org.springframework.kafka.support.ProducerListener
 import org.springframework.kafka.support.converter.JacksonJsonMessageConverter
 import org.springframework.kafka.support.converter.MessagingMessageConverter
 import org.springframework.kafka.support.converter.RecordMessageConverter
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer
+import org.springframework.test.util.ReflectionTestUtils
 import tools.jackson.databind.PropertyNamingStrategies
 import tools.jackson.databind.json.JsonMapper
 import java.time.Duration
@@ -48,6 +51,7 @@ class NovariKafkaAutoConfigurationTest {
                     JacksonAutoConfiguration::class.java,
                     KafkaAutoConfiguration::class.java,
                     NovariKafkaAutoConfiguration::class.java,
+                    NovariKafkaProducerListenerAutoConfiguration::class.java,
                 ),
             )
 
@@ -89,6 +93,23 @@ class NovariKafkaAutoConfigurationTest {
 
     @Configuration
     class EmptyConfiguration
+
+    @Test
+    fun `a failed send is logged without the record contents`() {
+        runner.run { context ->
+            val listener = context.getBean<ProducerListener<*, *>>()
+            assertThat(listener).isInstanceOf(LoggingProducerListener::class.java)
+            assertThat(ReflectionTestUtils.getField(listener, "includeContents")).isEqualTo(false)
+        }
+    }
+
+    @Test
+    fun `the application's own producer listener is kept`() {
+        val own = object : ProducerListener<Any, Any> {}
+        runner.withBean("ownProducerListener", ProducerListener::class.java, { own }).run { context ->
+            assertThat(context.getBean<ProducerListener<*, *>>()).isSameAs(own)
+        }
+    }
 
     @Test
     fun `leaves fetch max bytes at the Kafka default`() {
