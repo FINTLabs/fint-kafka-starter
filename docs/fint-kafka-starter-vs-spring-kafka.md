@@ -8,21 +8,22 @@ They show in `/actuator/env`, and any value the app sets wins, also from `Spring
 
 ## Defaults
 
-| Setting                                     | fint-kafka-starter                                  | Spring Boot / Kafka                    |
-|---------------------------------------------|-----------------------------------------------------|----------------------------------------|
-| `auto.offset.reset`                         | `earliest`                                          | `latest`                               |
-| `max.partition.fetch.bytes`                 | 3 MiB                                               | 1 MiB                                  |
-| `max.request.size` (producer)               | 3 MiB                                               | 1 MiB                                  |
-| Value serializer                            | `JacksonJsonSerializer` with the app's `JsonMapper` | `StringSerializer`                     |
-| Value conversion in `@KafkaListener`        | JSON to the type of the listener parameter          | none, the value is a `String`          |
-| Producer interceptor                        | `OriginHeaderProducerInterceptor`                   | none                                   |
-| `client.id`                                 | `<application-id>-<org-id>`                         | `consumer-<group>-<n>`, `producer-<n>` |
-| `spring.kafka.admin.modify-topic-configs`   | `true`                                              | `false`                                |
-| `spring.kafka.admin.fail-fast`              | `true`                                              | `false`                                |
-| `spring.kafka.listener.observation-enabled` | `true`                                              | `false`                                |
-| `spring.kafka.template.observation-enabled` | `true`                                              | `false`                                |
-| Topic replicas in `KafkaTopics.newTopic`    | 2                                                   | broker default                         |
-| Record contents in the log of a failed send | no (topic and exception only)                       | key and up to 100 characters of value  |
+| Setting                                               | fint-kafka-starter                                  | Spring Boot / Kafka                    |
+|-------------------------------------------------------|-----------------------------------------------------|----------------------------------------|
+| `auto.offset.reset`                                   | `earliest`                                          | `latest`                               |
+| `max.partition.fetch.bytes`                           | 3 MiB                                               | 1 MiB                                  |
+| `max.request.size` (producer)                         | 3 MiB                                               | 1 MiB                                  |
+| Value serializer                                      | `JacksonJsonSerializer` with the app's `JsonMapper` | `StringSerializer`                     |
+| Value conversion in `@KafkaListener`                  | JSON to the type of the listener parameter          | none, the value is a `String`          |
+| Producer interceptor                                  | `OriginHeaderProducerInterceptor`                   | none                                   |
+| `client.id`                                           | `<application-id>-<org-id>`                         | `consumer-<group>-<n>`, `producer-<n>` |
+| `spring.kafka.admin.modify-topic-configs`             | `true`                                              | `false`                                |
+| `spring.kafka.admin.fail-fast`                        | `true`                                              | `false`                                |
+| `spring.kafka.listener.observation-enabled`           | `true`                                              | `false`                                |
+| `spring.kafka.template.observation-enabled`           | `true`                                              | `false`                                |
+| `spring.kafka.listener.auth-exception-retry-interval` | 30 s (retry instead of stopping)                    | none (the listener stops)              |
+| Topic replicas in `KafkaTopics.newTopic`              | 2                                                   | broker default                         |
+| Record contents in the log of a failed send           | no (topic and exception only)                       | key and up to 100 characters of value  |
 
 Everything else is Spring Boot's and Kafka's default, for example `linger.ms` = 5, `fetch.max.bytes` = 50 MiB
 (fint-kafka 6 set 3 MiB), one shared producer, and
