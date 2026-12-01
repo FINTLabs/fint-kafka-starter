@@ -464,6 +464,8 @@ Spring Boot. Kafka 4 clients reconnect through `bootstrap.servers` when all know
 - Probes on `/actuator/health/liveness` and `/readiness`: no change. The fint-kafka 6 groups pointed at the wrong
   indicator names, so they never included Kafka.
 - Probes on `/actuator/health` (root): the Kafka check is gone.
+- A listener does not stop on an authentication or authorization error: the starter sets
+  `spring.kafka.listener.auth-exception-retry-interval` to 30 s, so it retries until the credentials work again.
 - Remove `kafkaConnectivity` and `kafkaConsumers` from `management.endpoint.health.group.*.include`. Otherwise the
   app fails at startup, because Spring Boot checks that group members exist.
 - Remove `fint.kafka.health.*`.

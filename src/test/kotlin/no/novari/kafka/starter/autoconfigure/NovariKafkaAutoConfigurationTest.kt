@@ -285,6 +285,12 @@ class NovariKafkaAutoConfigurationTest {
                             ConcurrentKafkaListenerContainerFactory::class.java,
                         ).containerProperties.isObservationEnabled
                 },
+                Default("spring.kafka.listener.auth-exception-retry-interval", "PT30S", "PT1M") {
+                    it
+                        .getBean(
+                            ConcurrentKafkaListenerContainerFactory::class.java,
+                        ).containerProperties.authExceptionRetryInterval
+                },
                 Default("spring.kafka.template.observation-enabled", "true", "false") {
                     it.kafkaProperties().template.isObservationEnabled
                 },

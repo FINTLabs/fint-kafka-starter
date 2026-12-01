@@ -39,6 +39,9 @@ internal class NovariKafkaDefaultsEnvironmentPostProcessor :
                 // As in fint-kafka 6, where topics were created during startup: fail startup if they cannot be created.
                 put("spring.kafka.admin.fail-fast", "true")
                 put("spring.kafka.listener.observation-enabled", "true")
+                // Without it a listener stops for good on an authentication or authorization error, and nothing reports
+                // it: the starter has no Kafka health. Retrying recovers once kafkarator has rotated the credentials.
+                put("spring.kafka.listener.auth-exception-retry-interval", "30s")
                 put("spring.kafka.template.observation-enabled", "true")
                 if (applicationId != null) {
                     put("novari.kafka.application-id", applicationId)
