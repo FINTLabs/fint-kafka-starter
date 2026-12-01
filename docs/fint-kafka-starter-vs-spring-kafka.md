@@ -22,6 +22,7 @@ They show in `/actuator/env`, and any value the app sets wins, also from `Spring
 | `spring.kafka.listener.observation-enabled` | `true`                                              | `false`                                |
 | `spring.kafka.template.observation-enabled` | `true`                                              | `false`                                |
 | Topic replicas in `KafkaTopics.newTopic`    | 2                                                   | broker default                         |
+| Record contents in the log of a failed send | no (topic and exception only)                       | key and up to 100 characters of value  |
 
 Everything else is Spring Boot's and Kafka's default, for example `linger.ms` = 5, `fetch.max.bytes` = 50 MiB
 (fint-kafka 6 set 3 MiB), one shared producer, and
