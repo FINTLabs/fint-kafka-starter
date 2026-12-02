@@ -44,7 +44,8 @@ internal class NovariKafkaAutoConfiguration {
      * Adds the listener id to the client.id of each listener container. Spring Kafka only appends `-<index>`, so
      * without it every consumer in the application gets the same client.id and their JMX and Micrometer metrics
      * collide. `@KafkaListener(clientIdPrefix = …)` wins. Boot takes a single customizer, so the application's own
-     * replaces this one.
+     * replaces this one. A container made with `factory.createContainer(…)` has no id yet when this runs, so it keeps
+     * Spring Kafka's client.id.
      */
     @Bean
     @ConditionalOnMissingBean(ContainerCustomizer::class)
@@ -53,7 +54,7 @@ internal class NovariKafkaAutoConfiguration {
     ): ContainerCustomizer<Any, Any, ConcurrentMessageListenerContainer<Any, Any>> =
         ContainerCustomizer { container ->
             val clientId = kafkaProperties.consumer.clientId ?: kafkaProperties.clientId
-            val listenerId = container.listenerId
+            val listenerId = container.listenerId.takeUnless { it == SPRING_KAFKA_DEFAULT_BEAN_NAME }
             val properties = container.containerProperties
             if (clientId != null && listenerId != null && properties.clientId.isEmpty()) {
                 properties.clientId = "$clientId-$listenerId"
@@ -86,3 +87,6 @@ internal class NovariKafkaAutoConfiguration {
         properties: NovariKafkaProperties,
     ) = GroupIdReporter(registry, groupIds, properties.consumer.groupIdCheck)
 }
+
+/** The listener id of a container before Spring names the bean (`AbstractMessageListenerContainer.beanName`). */
+private const val SPRING_KAFKA_DEFAULT_BEAN_NAME = "noBeanNameSet"

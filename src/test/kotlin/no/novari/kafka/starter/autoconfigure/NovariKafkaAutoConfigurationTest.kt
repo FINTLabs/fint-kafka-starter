@@ -141,6 +141,14 @@ class NovariKafkaAutoConfigurationTest {
     }
 
     @Test
+    fun `leaves the client-id alone for a container made without a listener id`() {
+        runner.run {
+            val container = it.getBean<ConcurrentKafkaListenerContainerFactory<*, *>>().createContainer("topic")
+            assertThat(container.containerProperties.clientId).isEmpty()
+        }
+    }
+
+    @Test
     fun `leaves the client-id alone without one configured`() {
         runnerWithoutApplicationId.run { assertThat(it.listenerClientId("listener")).isEmpty() }
     }
