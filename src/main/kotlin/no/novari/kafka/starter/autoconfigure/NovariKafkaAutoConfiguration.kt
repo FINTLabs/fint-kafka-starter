@@ -13,8 +13,10 @@ import org.springframework.boot.kafka.autoconfigure.DefaultKafkaProducerFactoryC
 import org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties
 import org.springframework.context.annotation.Bean
+import org.springframework.kafka.config.ContainerCustomizer
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry
 import org.springframework.kafka.core.DefaultKafkaProducerFactory
+import org.springframework.kafka.listener.ConcurrentMessageListenerContainer
 import org.springframework.kafka.support.converter.JacksonJsonMessageConverter
 import org.springframework.kafka.support.converter.RecordMessageConverter
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer
@@ -35,6 +37,26 @@ internal class NovariKafkaAutoConfiguration {
             if (valueSerializer == JacksonJsonSerializer::class.java) {
                 @Suppress("UNCHECKED_CAST")
                 (factory as DefaultKafkaProducerFactory<Any, Any>).valueSerializer = JacksonJsonSerializer(jsonMapper)
+            }
+        }
+
+    /**
+     * Adds the listener id to the client.id of each listener container. Spring Kafka only appends `-<index>`, so
+     * without it every consumer in the application gets the same client.id and their JMX and Micrometer metrics
+     * collide. `@KafkaListener(clientIdPrefix = …)` wins. Boot takes a single customizer, so the application's own
+     * replaces this one.
+     */
+    @Bean
+    @ConditionalOnMissingBean(ContainerCustomizer::class)
+    fun novariKafkaClientIdContainerCustomizer(
+        kafkaProperties: KafkaProperties,
+    ): ContainerCustomizer<Any, Any, ConcurrentMessageListenerContainer<Any, Any>> =
+        ContainerCustomizer { container ->
+            val clientId = kafkaProperties.consumer.clientId ?: kafkaProperties.clientId
+            val listenerId = container.listenerId
+            val properties = container.containerProperties
+            if (clientId != null && listenerId != null && properties.clientId.isEmpty()) {
+                properties.clientId = "$clientId-$listenerId"
             }
         }
 

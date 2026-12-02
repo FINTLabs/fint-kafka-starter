@@ -16,7 +16,7 @@ They show in `/actuator/env`, and any value the app sets wins, also from `Spring
 | Value serializer                                      | `JacksonJsonSerializer` with the app's `JsonMapper` | `StringSerializer`                     |
 | Value conversion in `@KafkaListener`                  | JSON to the type of the listener parameter          | none, the value is a `String`          |
 | Producer interceptor                                  | `OriginHeaderProducerInterceptor`                   | none                                   |
-| `client.id`                                           | `<application-id>-<org-id>`                         | `consumer-<group>-<n>`, `producer-<n>` |
+| `client.id`                                           | `<application-id>-<org-id>`, plus listener id       | `consumer-<group>-<n>`, `producer-<n>` |
 | `spring.kafka.admin.modify-topic-configs`             | `true`                                              | `false`                                |
 | `spring.kafka.admin.fail-fast`                        | `true`                                              | `false`                                |
 | `spring.kafka.listener.observation-enabled`           | `true`                                              | `false`                                |
@@ -81,6 +81,11 @@ replaces the interceptor, so list it there too if the app adds its own intercept
 
 `<application-id>-<org-id>` from `novari.kafka.application-id` and `novari.kafka.topic.org-id`, or only
 `<application-id>` without an org id. Override with `spring.kafka.client-id`.
+
+Each listener container adds its listener id, so a consumer gets `<application-id>-<org-id>-<listener-id>-<n>`.
+Without it every consumer in the application would get the same `client.id`, and their JMX and Micrometer metrics
+would collide. `@KafkaListener(clientIdPrefix = …)` wins. The starter registers this as a `ContainerCustomizer`, and
+Boot takes only one, so an application with its own customizer replaces it.
 
 ### Topic config changes at startup
 
