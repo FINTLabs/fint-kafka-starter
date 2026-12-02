@@ -24,14 +24,18 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+import org.springframework.kafka.config.ContainerCustomizer
+import org.springframework.kafka.config.MethodKafkaListenerEndpoint
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.core.DefaultKafkaProducerFactory
+import org.springframework.kafka.listener.ConcurrentMessageListenerContainer
 import org.springframework.kafka.support.LoggingProducerListener
 import org.springframework.kafka.support.ProducerListener
 import org.springframework.kafka.support.converter.JacksonJsonMessageConverter
 import org.springframework.kafka.support.converter.MessagingMessageConverter
 import org.springframework.kafka.support.converter.RecordMessageConverter
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer
+import org.springframework.messaging.handler.annotation.support.DefaultMessageHandlerMethodFactory
 import org.springframework.test.util.ReflectionTestUtils
 import tools.jackson.databind.PropertyNamingStrategies
 import tools.jackson.databind.json.JsonMapper
@@ -121,6 +125,33 @@ class NovariKafkaAutoConfigurationTest {
         runner
             .withPropertyValues("novari.kafka.topic.org-id=afk-no")
             .run { assertThat(it.consumerConfig()[ConsumerConfig.CLIENT_ID_CONFIG]).isEqualTo("app-afk-no") }
+    }
+
+    @Test
+    fun `each listener gets its own client-id`() {
+        runner.withPropertyValues("novari.kafka.topic.org-id=afk-no").run {
+            assertThat(it.listenerClientId("first")).isEqualTo("app-afk-no-first")
+            assertThat(it.listenerClientId("second")).isEqualTo("app-afk-no-second")
+        }
+    }
+
+    @Test
+    fun `the listener's own client-id prefix wins`() {
+        runner.run { assertThat(it.listenerClientId("listener", clientIdPrefix = "own")).isEqualTo("own") }
+    }
+
+    @Test
+    fun `leaves the client-id alone without one configured`() {
+        runnerWithoutApplicationId.run { assertThat(it.listenerClientId("listener")).isEmpty() }
+    }
+
+    @Test
+    fun `backs off for the application's own container customizer`() {
+        runner
+            .withBean(ContainerCustomizer::class.java, {
+                ContainerCustomizer<Any, Any, ConcurrentMessageListenerContainer<Any, Any>> {}
+            })
+            .run { assertThat(it.listenerClientId("listener")).isEmpty() }
     }
 
     @Test
@@ -223,11 +254,33 @@ class NovariKafkaAutoConfigurationTest {
         fun userTopic(topics: KafkaTopics) = topics.event("user")
     }
 
+    class Listener {
+        fun listen(value: String) = Unit
+    }
+
     data class Dto(
         val someValue: String,
     )
 
     companion object {
+        private fun AssertableApplicationContext.listenerClientId(
+            id: String,
+            clientIdPrefix: String? = null,
+        ): String {
+            val endpoint =
+                MethodKafkaListenerEndpoint<Any, Any>().apply {
+                    this.id = id
+                    this.clientIdPrefix = clientIdPrefix
+                    setTopics("topic")
+                    bean = Listener()
+                    method = Listener::class.java.getMethod("listen", String::class.java)
+                    setMessageHandlerMethodFactory(DefaultMessageHandlerMethodFactory().apply { afterPropertiesSet() })
+                }
+            return getBean<ConcurrentKafkaListenerContainerFactory<*, *>>()
+                .createListenerContainer(endpoint)
+                .containerProperties.clientId
+        }
+
         private fun AssertableApplicationContext.consumerConfig() =
             getBean<DefaultKafkaConsumerFactory<*, *>>().configurationProperties
 
