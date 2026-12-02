@@ -85,7 +85,9 @@ replaces the interceptor, so list it there too if the app adds its own intercept
 Each listener container adds its listener id, so a consumer gets `<application-id>-<org-id>-<listener-id>-<n>`.
 Without it every consumer in the application would get the same `client.id`, and their JMX and Micrometer metrics
 would collide. `@KafkaListener(clientIdPrefix = …)` wins. The starter registers this as a `ContainerCustomizer`, and
-Boot takes only one, so an application with its own customizer replaces it.
+Boot takes only one, so an application with its own customizer replaces it. A container made with
+`factory.createContainer(…)` as a `@Bean` has no id when the customizer runs, so it keeps
+`<application-id>-<org-id>-<n>`. Give it `containerProperties.clientId` if the application has more than one.
 
 ### Topic config changes at startup
 
