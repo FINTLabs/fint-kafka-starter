@@ -16,5 +16,5 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: FINTLabs/fint-flyt-github-workflows/.github/workflows/java-codeql.yaml@1508232829d2478b588e004c224c804a955e2a9a # v1.0.0
+    uses: FINTLabs/fint-flyt-github-workflows/.github/workflows/java-codeql.yaml@8df12254647125bffcc736242a810fa8c981f1f6 # v1.0.1
     secrets: inherit
