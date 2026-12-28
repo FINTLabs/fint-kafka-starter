@@ -7,7 +7,7 @@ ktlint-gradle = "15.0.1"
 ktlint-cli = "1.8.0"
 binary-compatibility-validator = "0.18.2"
 lz4 = "1.16.0"
-snappy = "1.1.10.12"
+snappy = "1.1.10.13"
 logback = "1.6.10"
 
 [libraries]
